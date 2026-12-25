@@ -124,6 +124,8 @@ FESTIVALS = {"Eid-ul-Fitr": ("2026-03-21", "2026-03-27"), "Eid-ul-Azha": ("2026-
 FESTIVAL_LIFT = .20                                  # more visits in each window
 REFERRAL = dict(uptake=.03, new_share=.5, off=.05)   # referred visits / all visits, share truly new, discount for each side
 
+CINEMA = dict(per_day=100, new_share=.3)               # free-entry vouchers used per regular weekday, share truly new
+
 def recs(d, p):
     """Annual value (Tk) of each recommendation on the latest 12 months, before running costs."""
     y = d[d.date >= D("2025-12-01")]
@@ -131,6 +133,9 @@ def recs(d, p):
     out = {}
     wk = y[y.day_type == "Regular weekday"]
     out["weekday"] = .20 * wk.visitors.sum() * 450                       # +20% weekday visits at a Tk 450 group rate
+    spend, entry = wk.revenue.sum() / wk.visitors.sum(), wk.rev_entry.sum() / wk.visitors.sum()
+    n = CINEMA["per_day"] * len(wk); new = CINEMA["new_share"]
+    out["cinema"] = n * (new * (spend - entry) - (1 - new) * entry)       # new spend without entry, less entry given away
     out["festivals"], parts = 0, {}
     for name, (a, b) in FESTIVALS.items():
         w = y[y.date.between(D(a), D(b)) & (y.open == 1)]
