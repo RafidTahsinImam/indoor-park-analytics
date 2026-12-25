@@ -25,16 +25,18 @@ Extra revenue per year, before costs. The effect sizes are assumptions to test i
 
 | Priority | Assumed effect | Value per year |
 |---|---|---|
-| School and corporate groups on weekdays | 20% more weekday visits at Tk 450 each | Tk 1.33 crore |
-| Ramadan evening packages | 30% more visits | Tk 29 lakh |
-| Peak-day pricing | Tk 50 more on entry, 4% fewer visits | Tk 26 lakh |
-| Timed ride slots | Recover 40% of plays lost to queues | Tk 16 lakh |
+| 1. Weekday partnerships with companies, schools and colleges | 20% more weekday visits at Tk 450 each | Tk 1.33 crore |
+| 2. A calendar for both Eids, Durga Puja and Christmas | 20% more visits in each festival window | Tk 44 lakh |
+| 3. Referral reward, 5% off for both friends | 3% of visits referred, half of them truly new | Tk 32 lakh |
+| 4. Timed ride slots sold with online tickets | Recover 40% of plays lost to full rides | Tk 16 lakh |
+
+Festival windows are 7 days for each Eid, 5 for Durga Puja and 9 for Christmas to New Year. The festival value only counts extra rides while there is space for them. The referral scheme breaks even when 1 in 10 referred visitors is truly new.
 
 ## Do the findings survive different assumptions?
 
 I rebuilt the park 1,000 times with different values for demand, seasonality, prices and capacity.
 
-- Weekday groups were the most valuable option in 99.8% of versions.
+- Weekday partnerships were the most valuable option in 99.8% of versions.
 - March 2025 was the lowest month of the first year in 97% of versions.
 - Eid visitors spent less each than regular weekday visitors in 96% of versions.
 - Rides ran below half capacity on weekdays in 89% of versions.

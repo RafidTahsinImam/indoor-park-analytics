@@ -118,21 +118,32 @@ def fit(d, ridge=.05, drop=()):
 def predict(b, s, d):
     return np.where(d.open == 1, np.exp(X(d)[b.index].values @ b.values + s * s / 2), 0)
 
+# Festival windows in the latest 12 months: 7 days for each Eid, 5 for Durga Puja, 9 for Christmas to New Year
+FESTIVALS = {"Eid-ul-Fitr": ("2026-03-21", "2026-03-27"), "Eid-ul-Azha": ("2026-05-28", "2026-06-03"),
+             "Durga Puja": ("2026-10-17", "2026-10-21"), "Christmas and New Year": ("2025-12-24", "2026-01-01")}
+FESTIVAL_LIFT = .20                                  # more visits in each window
+REFERRAL = dict(uptake=.03, new_share=.5, off=.05)   # referred visits / all visits, share truly new, discount for each side
+
 def recs(d, p):
-    """Annual value (Tk) of each recommendation on the latest 12 months."""
+    """Annual value (Tk) of each recommendation on the latest 12 months, before running costs."""
     y = d[d.date >= D("2025-12-01")]
     rpv = y.revenue.sum() / y.visitors.sum()
     out = {}
     wk = y[y.day_type == "Regular weekday"]
-    out["weekday"] = .20 * wk.visitors.sum() * 450                       # +20% weekday visits at a Tk 450 group yield
+    out["weekday"] = .20 * wk.visitors.sum() * 450                       # +20% weekday visits at a Tk 450 group rate
+    out["festivals"], parts = 0, {}
+    for name, (a, b) in FESTIVALS.items():
+        w = y[y.date.between(D(a), D(b)) & (y.open == 1)]
+        v = FESTIVAL_LIFT * (w.rev_entry + w.rev_food + w.rev_groups).sum()
+        for r, (_, cap, price) in RIDES.items():                         # extra riders only count while there is space
+            v += ((w["want_" + r] * (1 + FESTIVAL_LIFT)).clip(upper=cap * p["crowd_cap"]) - w["plays_" + r]).clip(lower=0).sum() * price
+        parts[name] = float(v); out["festivals"] += v
+    n = REFERRAL["uptake"] * y.visitors.sum(); new = REFERRAL["new_share"]; off = REFERRAL["off"]
+    out["referral"] = n * rpv * (new * (1 - off) - (1 - new) * off - off)  # new spend, less discounts to both friends
     pk = y[y.day_type.isin(["Fri-Sat", "Eid week", "Public holiday"])]
-    rp = pk.revenue.sum() / pk.visitors.sum()
-    out["peak_price"] = pk.visitors.sum() * (.96 * (rp + 50 * p["entry_net"]) - rp)  # +Tk 50 entry, 4% fewer visits
     lost = sum(((pk["want_" + r] - pk["plays_" + r]).clip(lower=0) * RIDES[r][2]).sum() for r in RIDES)
-    out["slots"] = .40 * lost                                             # recover 40% of unmet plays
-    ra = y[y.day_type == "Ramadan"]
-    out["ramadan"] = .30 * ra.visitors.sum() * ra.revenue.sum() / ra.visitors.sum()  # +30% Ramadan visits
-    return out, lost, rpv
+    out["slots"] = .40 * lost                                             # online timed slots recover 40% of unmet plays
+    return out, lost, parts
 
 if __name__ == "__main__":
     d = simulate(P); m = monthly(d); R = {}
@@ -154,7 +165,7 @@ if __name__ == "__main__":
         R["ride_util"][r] = {k: float(g["plays_" + r].mean() / c) for k, g in y2[y2.open == 1].groupby("day_type")}
         R["ride_util"][r].update(full_days=int((y2["plays_" + r] >= c).sum()), unmet=float((y2["want_" + r] - y2["plays_" + r]).clip(lower=0).sum()),
                                  lost=float(((y2["want_" + r] - y2["plays_" + r]).clip(lower=0) * pr).sum()), plays=float(y2["plays_" + r].sum()))
-    rc, lost, _ = recs(d, P); R["recs"], R["lost"] = rc, float(lost)
+    rc, lost, parts = recs(d, P); R["recs"], R["lost"], R["festival_parts"] = rc, float(lost), parts
     # backtest: train to Feb 2026, test Mar-Nov 2026 (contains both Eids)
     cut = D("2026-03-01"); tr, te = d[d.date < cut], d[d.date >= cut].copy()
     b, s, _ = fit(tr); te["f"] = predict(b, s, te)
@@ -191,9 +202,9 @@ if __name__ == "__main__":
         kp = lambda t: float((oo[oo.day_type == t][[c for c in oo if c.startswith("plays_")]].mean() / [RIDES[r][1] * q["crowd_cap"] for r in RIDES]).mean())
         rr, _, _ = recs(dd, q); tot = yy.revenue.sum()
         T.append(dict(ram_low=str(md[md.index >= pd.Period("2025-12")].idxmin()) in ("2026-02", "2026-03"), low1=str(md[:12].idxmin()) == "2025-03", wk_half=kp("Regular weekday") < .5,
-            eid_rpv=g.rpv["Eid week"] < g.rpv["Regular weekday"], **{"v_" + k: v / tot for k, v in rr.items()}, first=max(rr, key=rr.get), pos=rr["peak_price"] > 0))
+            eid_rpv=g.rpv["Eid week"] < g.rpv["Regular weekday"], **{"v_" + k: v / tot for k, v in rr.items()}, first=max(rr, key=rr.get), positive=min(rr.values()) >= 0))
     T = pd.DataFrame(T)
-    R["stress"] = dict(low1=T.low1.mean(), ram_low=T.ram_low.mean(), wk_half=T.wk_half.mean(), eid_rpv=T.eid_rpv.mean(), price_pos=T.pos.mean(), first=T["first"].value_counts(normalize=True).to_dict(),
+    R["stress"] = dict(low1=T.low1.mean(), ram_low=T.ram_low.mean(), wk_half=T.wk_half.mean(), eid_rpv=T.eid_rpv.mean(), first=T["first"].value_counts(normalize=True).to_dict(),
         **{k: [float(T["v_" + k].quantile(z)) for z in (.1, .5, .9)] for k in rc})
     R["monthly"] = [dict(month=str(k), **{c: float(v) for c, v in r.items()}) for k, r in m.iterrows()]
     json.dump(R, open(DATA / "results.json", "w"), indent=1, default=float)
