@@ -118,10 +118,6 @@ def fit(d, ridge=.05, drop=()):
 def predict(b, s, d):
     return np.where(d.open == 1, np.exp(X(d)[b.index].values @ b.values + s * s / 2), 0)
 
-# Festival windows in the latest 12 months: 7 days for each Eid, 5 for Durga Puja, 9 for Christmas to New Year
-FESTIVALS = {"Eid-ul-Fitr": ("2026-03-21", "2026-03-27"), "Eid-ul-Azha": ("2026-05-28", "2026-06-03"),
-             "Durga Puja": ("2026-10-17", "2026-10-21"), "Christmas and New Year": ("2025-12-24", "2026-01-01")}
-FESTIVAL_LIFT = .20                                  # more visits in each window
 REFERRAL = dict(uptake=.03, new_share=.5, off=.05)   # referred visits / all visits, share truly new, discount for each side
 
 CINEMA = dict(per_day=100, new_share=.3)               # free-entry vouchers used per regular weekday, share truly new
@@ -136,19 +132,12 @@ def recs(d, p):
     spend, entry = wk.revenue.sum() / wk.visitors.sum(), wk.rev_entry.sum() / wk.visitors.sum()
     n = CINEMA["per_day"] * len(wk); new = CINEMA["new_share"]
     out["cinema"] = n * (new * (spend - entry) - (1 - new) * entry)       # new spend without entry, less entry given away
-    out["festivals"], parts = 0, {}
-    for name, (a, b) in FESTIVALS.items():
-        w = y[y.date.between(D(a), D(b)) & (y.open == 1)]
-        v = FESTIVAL_LIFT * (w.rev_entry + w.rev_food + w.rev_groups).sum()
-        for r, (_, cap, price) in RIDES.items():                         # extra riders only count while there is space
-            v += ((w["want_" + r] * (1 + FESTIVAL_LIFT)).clip(upper=cap * p["crowd_cap"]) - w["plays_" + r]).clip(lower=0).sum() * price
-        parts[name] = float(v); out["festivals"] += v
     n = REFERRAL["uptake"] * y.visitors.sum(); new = REFERRAL["new_share"]; off = REFERRAL["off"]
     out["referral"] = n * rpv * (new * (1 - off) - (1 - new) * off - off)  # new spend, less discounts to both friends
     pk = y[y.day_type.isin(["Fri-Sat", "Eid week", "Public holiday"])]
     lost = sum(((pk["want_" + r] - pk["plays_" + r]).clip(lower=0) * RIDES[r][2]).sum() for r in RIDES)
     out["slots"] = .40 * lost                                             # online timed slots recover 40% of unmet plays
-    return out, lost, parts
+    return out, lost
 
 if __name__ == "__main__":
     d = simulate(P); m = monthly(d); R = {}
@@ -170,7 +159,7 @@ if __name__ == "__main__":
         R["ride_util"][r] = {k: float(g["plays_" + r].mean() / c) for k, g in y2[y2.open == 1].groupby("day_type")}
         R["ride_util"][r].update(full_days=int((y2["plays_" + r] >= c).sum()), unmet=float((y2["want_" + r] - y2["plays_" + r]).clip(lower=0).sum()),
                                  lost=float(((y2["want_" + r] - y2["plays_" + r]).clip(lower=0) * pr).sum()), plays=float(y2["plays_" + r].sum()))
-    rc, lost, parts = recs(d, P); R["recs"], R["lost"], R["festival_parts"] = rc, float(lost), parts
+    rc, lost = recs(d, P); R["recs"], R["lost"] = rc, float(lost)
     # backtest: train to Feb 2026, test Mar-Nov 2026 (contains both Eids)
     cut = D("2026-03-01"); tr, te = d[d.date < cut], d[d.date >= cut].copy()
     b, s, _ = fit(tr); te["f"] = predict(b, s, te)
@@ -205,7 +194,7 @@ if __name__ == "__main__":
         g = oo.groupby("day_type").agg(v=("visitors", "mean"), rv=("revenue", "sum"), n=("visitors", "sum")); g["rpv"] = g.rv / g.n
         md = mm.visitors / mm.open_days
         kp = lambda t: float((oo[oo.day_type == t][[c for c in oo if c.startswith("plays_")]].mean() / [RIDES[r][1] * q["crowd_cap"] for r in RIDES]).mean())
-        rr, _, _ = recs(dd, q); tot = yy.revenue.sum()
+        rr, _ = recs(dd, q); tot = yy.revenue.sum()
         T.append(dict(ram_low=str(md[md.index >= pd.Period("2025-12")].idxmin()) in ("2026-02", "2026-03"), low1=str(md[:12].idxmin()) == "2025-03", wk_half=kp("Regular weekday") < .5,
             eid_rpv=g.rpv["Eid week"] < g.rpv["Regular weekday"], **{"v_" + k: v / tot for k, v in rr.items()}, first=max(rr, key=rr.get), positive=min(rr.values()) >= 0))
     T = pd.DataFrame(T)

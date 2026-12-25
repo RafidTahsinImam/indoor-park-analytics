@@ -27,11 +27,10 @@ Extra revenue per year, before costs. The effect sizes are assumptions to test i
 |---|---|---|
 | 1. Weekday partnerships with companies, schools and colleges | 20% more weekday visits at Tk 450 each | Tk 1.33 crore |
 | 2. Cinema vouchers: free weekday entry with a same-day film ticket | 100 vouchers used per regular weekday, 30% truly new visitors | Tk 18 lakh |
-| 3. A calendar for both Eids, Durga Puja and Christmas | 20% more visits in each festival window | Tk 44 lakh |
-| 4. Referral reward, 5% off for both friends | 3% of visits referred, half of them truly new | Tk 32 lakh |
-| 5. Timed ride slots sold with online tickets | Recover 40% of plays lost to full rides | Tk 16 lakh |
+| 3. Referral reward, 5% off for both friends | 3% of visits referred, half of them truly new | Tk 32 lakh |
+| 4. Timed ride slots sold with online tickets | Recover 40% of plays lost to full rides | Tk 16 lakh |
 
-Festival windows are 7 days for each Eid, 5 for Durga Puja and 9 for Christmas to New Year. The festival value only counts extra rides while there is space for them. The cinema voucher breaks even when about 1 in 6 users is truly new, and the referral scheme when 1 in 10 referred visitors is truly new.
+The cinema voucher breaks even when about 1 in 6 users is truly new, and the referral scheme when 1 in 10 referred visitors is truly new.
 
 ## Do the findings survive different assumptions?
 
