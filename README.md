@@ -26,7 +26,7 @@ Extra revenue per year, before costs. The effect sizes are assumptions to test i
 | Priority | Assumed effect | Value per year |
 |---|---|---|
 | 1. Weekday partnerships with companies, schools and colleges | 20% more weekday visits at Tk 450 each | Tk 1.33 crore |
-| 2. Cinema vouchers: free weekday entry with a same-day film ticket | 100 vouchers used per regular weekday, 30% truly new visitors | Tk 18 lakh |
+| 2. Cinema vouchers: free weekday entry with a same-day film ticket | 150 vouchers used per regular weekday, 30% truly new visitors | Tk 27 lakh |
 | 3. Referral reward, 5% off for both friends | 3% of visits referred, half of them truly new | Tk 32 lakh |
 | 4. Timed ride slots sold with online tickets | Recover 40% of plays lost to full rides | Tk 16 lakh |
 
@@ -71,7 +71,8 @@ The model error is flattering, because the data was generated from similar calen
 | Ramadan | 0.42 times the usual level | Judgement |
 | Winter holidays, exams, monsoon | 1.22, 0.86 and 0.93 times the usual level | Judgement |
 | Growth | 7% a year, less 3% after the price rise | Judgement |
-| Ride demand, capacity and price | Listed in `src/model.py` | Judgement |
+| Price per play | Kids Tk 450, VR Tk 350, racing Tk 300, arcade Tk 300, trampoline Tk 450, bowling Tk 750 | Typical single-ride prices published by an indoor park in Dhaka, December 2026 |
+| Plays per visitor and daily ride capacity | About 1.3 plays per visitor; capacities in `src/model.py` | Judgement |
 | Food, and group bookings | Tk 75 and Tk 35 per visitor | Judgement |
 
 Revenue is gross of VAT. Costs are not modelled.

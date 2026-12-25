@@ -16,13 +16,13 @@ CAL = dict(
               "2026-04-14", "2026-05-01", "2026-10-20", "2026-10-21", "2026-12-16", "2026-12-25",
               "2027-02-21", "2027-03-26", "2027-04-14", "2027-05-01", "2027-10-08", "2027-10-09"],
 )
-RIDES = {  # plays wanted per visitor, plays available per day, net Tk per play
-    "Kids play zone":        (0.62, 1150, 230),
-    "VR and simulators":     (0.48, 780, 230),
-    "Racing and bumper cars": (0.42, 760, 190),
-    "Arcade games":          (1.15, 4200, 70),
-    "Trampoline and climbing": (0.35, 800, 180),
-    "Bowling":               (0.16, 330, 320),
+RIDES = {  # plays wanted per visitor, plays available per day, Tk per play (typical single-ride prices published in Dhaka)
+    "Kids play zone":         (0.317, 588, 450),
+    "VR and simulators":      (0.315, 513, 350),
+    "Racing and bumper cars": (0.266, 481, 300),
+    "Arcade games":           (0.268, 980, 300),
+    "Trampoline and climbing": (0.140, 320, 450),
+    "Bowling":                (0.068, 141, 750),
 }
 P = dict(
     base=880,
@@ -120,7 +120,7 @@ def predict(b, s, d):
 
 REFERRAL = dict(uptake=.03, new_share=.5, off=.05)   # referred visits / all visits, share truly new, discount for each side
 
-CINEMA = dict(per_day=100, new_share=.3)               # free-entry vouchers used per regular weekday, share truly new
+CINEMA = dict(per_day=150, new_share=.3)               # free-entry vouchers used per regular weekday, share truly new
 
 def recs(d, p):
     """Annual value (Tk) of each recommendation on the latest 12 months, before running costs."""
